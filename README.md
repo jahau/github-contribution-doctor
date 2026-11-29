@@ -1,5 +1,9 @@
 # GitHub Contribution Doctor
 
+[![CI](https://github.com/jahau/github-contribution-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/jahau/github-contribution-doctor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jahau/github-contribution-doctor)](https://github.com/jahau/github-contribution-doctor/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Find out why your commits are not showing up on your GitHub contribution graph, without
 changing anything in your repository.**
 
