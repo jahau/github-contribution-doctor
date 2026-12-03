@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `contribution-doctor readiness`: a contribution-readiness report for one repository. It
+  checks for a contributing guide, license information, documented test commands, a pull
+  request template, a code of conduct, a security policy and machine-readable prerequisites.
+  - Each item is `available`, `missing` (not found), `failed` (present but not usable: an
+    empty file, or a documented `npm`/`pnpm`/`yarn` script or `make` target that is not
+    defined) or `unknown`. The report links to the files and, for gaps, to GitHub's
+    documentation.
+  - Local checkouts are read from disk only, without Git or network access.
+    `--github-repo OWNER/NAME` reads a GitHub repository through `gh` with one read-only
+    GraphQL query and no retries.
+  - Text, JSON (`kind: contribution-readiness`, `schema_version: 1`) and a Markdown
+    checklist. `--strict` also fails on missing items.
+- Tests with local repository fixtures and a mocked `gh` covering missing and empty files,
+  rate limits, inaccessible repositories, a missing or logged-out `gh`, token scrubbing,
+  escaping and read-only behaviour.
+
+### Unchanged
+
+- `scan` and `rules`, their output formats, and their exit codes. The v0.1 `doctor.py --repo`
+  interface still maps to `scan`.
+
 ## [0.3.0] - 2026-11-20
 
 ### Added
@@ -76,5 +101,6 @@ A rewrite of the prototype into an installable, tested diagnostic tool.
 - Initial prototype: latest-commit author email, current branch, and `gh repo view` fork
   check.
 
+[Unreleased]: https://github.com/jahau/github-contribution-doctor/compare/v0.3.0...HEAD
 [0.3.0]: https://github.com/jahau/github-contribution-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jahau/github-contribution-doctor/compare/afca7c7...v0.2.0

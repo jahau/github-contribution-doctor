@@ -50,6 +50,7 @@ contribution-doctor scan . --offline        # never contact GitHub
 contribution-doctor scan . --history 100    # scan at most 100 commits (default 500)
 contribution-doctor scan . --explain        # background + documentation for every finding
 contribution-doctor rules                   # list all rule IDs
+contribution-doctor readiness .             # what the repo documents for new contributors
 ```
 
 | Option | Purpose |
@@ -223,6 +224,95 @@ With `--format json`, every finding has the same fields:
 
 The JSON also includes `summary.verified_issues`, `summary.possible_issues`, and
 `summary.counts`, and a `schema_version` so scripts can rely on the format.
+
+## Contribution readiness
+
+`contribution-doctor readiness` answers a different question for one repository: is what a
+new contributor needs to know written down, and where? It is a separate, optional command;
+`scan` is unchanged.
+
+```bash
+contribution-doctor readiness .                                  # a local checkout, never contacts GitHub
+contribution-doctor readiness --github-repo OWNER/NAME           # a GitHub repository through gh
+contribution-doctor readiness . --format markdown                # checklist for an issue or job summary
+contribution-doctor readiness --github-repo OWNER/NAME --format json
+```
+
+| Item | Looks for |
+| --- | --- |
+| `CONTRIBUTING` | A contributing guide in `.github/`, the root or `docs/` (GitHub's order) |
+| `LICENSE` | A `LICENSE`/`COPYING` file; online also GitHub's license detection; else a `license` field in `package.json` |
+| `TEST-COMMANDS` | Test commands (`pytest`, `npm test`, `go test`, `cargo test`, `make test`, ...) in code blocks or inline code in the contributing guide or README |
+| `PR-TEMPLATE` | A pull request template, including `PULL_REQUEST_TEMPLATE/` directories |
+| `CODE-OF-CONDUCT` | A code of conduct in `.github/`, the root or `docs/` |
+| `SECURITY` | A security policy in `.github/`, the root or `docs/` |
+| `PREREQUISITES` | Machine-readable prerequisites: `.nvmrc`, `.node-version`, `.python-version`, `.tool-versions`, `rust-toolchain(.toml)`, `go.mod`, `package.json` `engines`/`packageManager`, `pyproject.toml` `requires-python`, a dev container, `.github/dco.yml` |
+
+Each item has one of four states, so missing information is never confused with a broken
+requirement:
+
+| State | Meaning |
+| --- | --- |
+| `available` | Found and usable. The report links to it. |
+| `missing` | Not found. Ask the maintainers; the tool does not guess a policy. The report links to GitHub's documentation on adding it. |
+| `failed` | Present but not usable: an empty file, or a documented command such as `npm run test:unit` or `make test` that names a script or target the repository does not define. |
+| `unknown` | Could not be checked, for example a file that is not UTF-8 text. |
+
+Example (`--format markdown` on a synthetic checkout):
+
+> ## Contribution readiness: `widgets`
+>
+> Read-only check (local checkout; GitHub was not contacted). Each item is *available*, *missing* (not found; ask the maintainers), *failed* (present but not usable) or *unknown* (could not be checked).
+>
+> - [x] **Contributing guide** (available): Found.
+>   - `.github/CONTRIBUTING.md`
+> - [x] **License information** (available): Found.
+>   - `LICENSE`
+> - [x] **Documented test commands** (available): `npm test`
+>   - `.github/CONTRIBUTING.md:6`
+>   - Commands are listed as documented; they were not run.
+> - [x] **Pull request template** (available): Found.
+>   - `.github/pull_request_template.md`
+> - [ ] **Code of conduct** (**missing**): No code of conduct was found in the repository root, docs/ or .github/.
+>   - An organization\-wide default file may still apply on GitHub; check with `--github-repo OWNER/NAME`.
+>   - How to add it: <https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/adding-a-code-of-conduct-to-your-project>
+> - [ ] **Security policy** (**failed**): SECURITY.md exists but is empty.
+>   - `SECURITY.md`
+>   - How to add it: <https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/add-security-policy>
+> - [x] **Machine\-readable prerequisites** (available): 3 declared value\(s\).
+>   - `.nvmrc`
+>   - `package.json`
+>   - Node.js `20` \(.nvmrc\)
+>   - engines.node `>=20` \(package.json\)
+>   - packageManager `pnpm@9.0.0` \(package.json\)
+>
+> **Summary:** 5 available, 1 missing, 1 failed, 0 unknown.
+>
+> > This report lists what the repository documents and where. It does not describe or interpret the project's contribution policy: read the linked files. Documented commands were not run.
+
+The report only says whether information exists and where. It does not summarise or
+interpret the contribution policy, and documented commands are listed, never run.
+
+- **Local checkouts** are read from disk only: no Git commands, no network. Links and
+  junctions are not followed, and files over 1 MiB are not read. Organization-wide default
+  files live on GitHub, so a local `missing` notes that a default may still apply.
+- **GitHub repositories** are read with one GraphQL query through `gh` (read-only; no
+  mutations). The query sends only the owner and repository name. The token is never read or
+  printed; error messages are scrubbed. Nothing is retried after a rate limit, and the JSON
+  output reports the request count and the remaining rate limit. Organization defaults are
+  resolved by GitHub.
+- No issues or pull requests are ever opened.
+
+**Exit codes for `readiness`:** `0` = report written and no `failed` item; `1` = at least
+one `failed` item (with `--strict`, also any `missing` item); `2` = usage error; `3` = the
+directory does not exist, `gh` is missing or not logged in, the rate limit is exhausted, or
+the repository is not accessible.
+
+Limitations: test commands are recognised from a fixed list of common runners, in code only;
+commands described in prose are not found. Only `npm`/`pnpm`/`yarn` scripts (outside
+workspaces) and `make` targets (in a Makefile without includes) are checked against the
+repository. Online, the README and prerequisite files are read from fixed root paths on the
+default branch.
 
 ## What is checked
 

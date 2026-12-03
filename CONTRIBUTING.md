@@ -35,6 +35,7 @@ CI runs the same commands on Linux, Windows, and macOS for Python 3.10–3.14.
 | `checks.py` | One function per rule, each returning a `Finding` |
 | `catalog.py` | Stable rule IDs, titles, explanations, and documentation links |
 | `engine.py` | Orchestration: collect, query GitHub, assign ownership, run checks |
+| `readiness.py` | The `readiness` command: local or GitHub evidence, item states, rendering |
 | `render.py`, `cli.py` | Text/JSON/Markdown output and the command-line interface |
 
 ## Ground rules for changes
