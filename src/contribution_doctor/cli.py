@@ -1,10 +1,13 @@
 """Command-line interface.
 
 Exit codes:
-    0  scan completed, no FAIL findings (and no WARN findings with --strict)
-    1  scan completed, at least one FAIL finding (or WARN with --strict)
+    0  scan completed, no FAIL findings (and no WARN findings with --strict);
+       readiness report written, no failed item (and no missing item with --strict)
+    1  scan completed, at least one FAIL finding (or WARN with --strict);
+       readiness report written, at least one failed item (or missing item with --strict)
     2  invalid command-line usage
-    3  environment error: Git missing, path is not a repository, Git failure or timeout
+    3  environment error: Git missing, path is not a repository, Git failure or timeout;
+       for readiness: gh missing or not logged in, rate limit, inaccessible repository
 """
 
 from __future__ import annotations
@@ -13,11 +16,12 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from contribution_doctor import __version__
 from contribution_doctor.catalog import RULES
 from contribution_doctor.engine import DEFAULT_HISTORY, MAX_HISTORY, ScanOptions, scan
-from contribution_doctor.github import valid_login
+from contribution_doctor.github import GhClient, GitHubError, valid_login
 from contribution_doctor.gitio import GitError, GitTimeout, GitUnavailable
 from contribution_doctor.models import Status
 from contribution_doctor.privacy import scrub_secrets
@@ -29,7 +33,7 @@ EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 EXIT_ENV = 3
 
-_SUBCOMMANDS = ("scan", "rules")
+_SUBCOMMANDS = ("scan", "rules", "readiness")
 
 
 def _history(value: str) -> int:
@@ -57,6 +61,14 @@ def _timeout(value: str) -> float:
     if not 1 <= t <= 600:
         raise argparse.ArgumentTypeError("must be between 1 and 600 seconds")
     return t
+
+
+def _slug(value: str) -> str:
+    from contribution_doctor.readiness import valid_slug
+
+    if not valid_slug(value):
+        raise argparse.ArgumentTypeError(f"'{value}' is not an OWNER/NAME repository")
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -126,6 +138,39 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub.add_parser("rules", help="list all diagnostic rule IDs")
+
+    r = sub.add_parser(
+        "readiness",
+        help="report what a repository documents for new contributors (read-only)",
+        description="List whether contributing guidelines, license information, test commands, "
+        "a pull request template, a code of conduct, a security policy and machine-readable "
+        "prerequisites are available. Reads a local checkout (no network) or, with "
+        "--github-repo, a GitHub repository through gh with one GraphQL request. Never runs "
+        "documented commands and never opens issues or pull requests.",
+    )
+    r.add_argument("path", nargs="?", help="local checkout to inspect (default: .)")
+    r.add_argument(
+        "--github-repo",
+        type=_slug,
+        metavar="OWNER/NAME",
+        help="inspect this GitHub repository through gh instead of a local checkout",
+    )
+    r.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="output format (default: text); markdown prints a checklist",
+    )
+    r.add_argument(
+        "--strict", action="store_true", help="exit with 1 when information is missing too"
+    )
+    r.add_argument(
+        "--timeout",
+        type=_timeout,
+        default=30.0,
+        metavar="SECONDS",
+        help="timeout for the gh call (default: 30)",
+    )
     return parser
 
 
@@ -200,6 +245,53 @@ def _err(msg: str) -> None:
     print(f"contribution-doctor: error: {scrub_secrets(msg)}", file=sys.stderr)
 
 
+_GITHUB_ERRORS = {
+    "not_installed": "the GitHub CLI (gh) is needed for --github-repo; a local checkout can "
+    "be checked without it",
+    "not_authenticated": "gh is not logged in; run `gh auth login` (this tool never reads the "
+    "token)",
+    "rate_limited": "the GitHub API rate limit is exhausted; try again later (nothing was retried)",
+}
+
+
+def _readiness(args: argparse.Namespace) -> int:
+    from contribution_doctor.readiness import (
+        collect_github,
+        collect_local,
+        evaluate,
+        render_readiness_json,
+        render_readiness_markdown,
+        render_readiness_text,
+    )
+
+    if args.github_repo and args.path is not None:
+        _err("give either a local path or --github-repo, not both")
+        return EXIT_USAGE
+    if args.github_repo:
+        try:
+            evidence = collect_github(GhClient(timeout=args.timeout), args.github_repo)
+        except GitHubError as exc:
+            _err(_GITHUB_ERRORS.get(exc.kind, str(exc)))
+            return EXIT_ENV
+    else:
+        path = args.path or "."
+        if not os.path.isdir(path):
+            _err(f"path does not exist or is not a directory: {path}")
+            return EXIT_ENV
+        evidence = collect_local(Path(path))
+    report = evaluate(evidence)
+    if args.format == "json":
+        _write_utf8(render_readiness_json(report))
+    elif args.format == "markdown":
+        _write_utf8(render_readiness_markdown(report))
+    else:
+        _write_utf8(render_readiness_text(report))
+    counts = report.counts()
+    if counts["failed"] or (args.strict and counts["missing"]):
+        return EXIT_FINDINGS
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -215,6 +307,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "rules":
         return _print_rules()
+    if args.command == "readiness":
+        return _readiness(args)
 
     if not os.path.isdir(args.path):
         _err(f"path does not exist or is not a directory: {args.path}")

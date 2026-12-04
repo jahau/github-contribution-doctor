@@ -43,6 +43,8 @@ jobs:
           contribution-doctor scan . --offline --format json
           contribution-doctor scan . --offline --format markdown
           python doctor.py --repo . --offline
+          contribution-doctor readiness . --format json
+          contribution-doctor readiness . --format markdown
 
   build:
     runs-on: ubuntu-latest
