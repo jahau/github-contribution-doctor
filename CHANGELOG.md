@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `contribution-doctor share`: a report for posting in public. It contains only rule IDs,
+  statuses, counts and the tool's own general advice, as Markdown or JSON
+  (`kind: contribution-share-report`, `schema_version: 1`). Repository, branch, account and
+  author names, email addresses, commit IDs, dates, URLs, paths and tokens are never copied.
+  - Without `--output` it is a preview. With `--output` the preview is shown first and a new
+    file is written after confirmation, or with `--yes`. Existing files are never replaced.
+
+### Changed
+
+- `share` is now a command name. To scan a directory called `share` with the v0.1 interface,
+  use `contribution-doctor scan share`.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

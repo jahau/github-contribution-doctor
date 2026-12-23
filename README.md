@@ -51,6 +51,7 @@ contribution-doctor scan . --history 100    # scan at most 100 commits (default 
 contribution-doctor scan . --explain        # background + documentation for every finding
 contribution-doctor rules                   # list all rule IDs
 contribution-doctor readiness .             # what the repo documents for new contributors
+contribution-doctor share .                 # preview a report without names, emails or paths
 ```
 
 | Option | Purpose |
@@ -224,6 +225,38 @@ With `--format json`, every finding has the same fields:
 
 The JSON also includes `summary.verified_issues`, `summary.possible_issues`, and
 `summary.counts`, and a `schema_version` so scripts can rely on the format.
+
+## Sharing a report
+
+Use `contribution-doctor share` when you want to post a diagnosis in a public issue or chat.
+`scan` masks emails, but its report still names the repository, branches, accounts and commit
+IDs. The `share` report leaves all of those out.
+
+```bash
+contribution-doctor share .                                # preview only, nothing is written
+contribution-doctor share . --output report.md             # preview, then asks before writing
+contribution-doctor share . --format json --output report.json --yes   # for scripts
+```
+
+- **Allowlisted.** The report is built only from rule IDs, statuses, confidence levels, the
+  scan mode, whether the clone is shallow or the history limit was reached, and the number of
+  scanned commits. All text comes from the tool's own rule descriptions. Descriptions and
+  evidence from the scan are never copied, so there is nothing to redact.
+- **Left out:** repository names (public ones too, because an offline scan cannot tell whether
+  a repository is private), branch, account, author and organization names, email addresses,
+  commit IDs, dates, remote URLs, file paths and tokens.
+- **Preview first.** `--output` writes exactly the text that was previewed, to a new file. It
+  never overwrites a file or writes into `.git`. Without a terminal it needs `--yes`.
+- **Less detail.** The advice is general because specifics would reveal names. Keep the `scan`
+  output for yourself.
+
+Options: `--user`, `--email`, `--offline`, `--history` and `--timeout` work as in `scan`. Exit
+codes: `0` = shown or written, whatever the findings are; `1` = not written because it was not
+confirmed; `2` = usage error or the output file exists; `3` = the scan or the write failed.
+
+The report still shows how many commits were scanned and which problems were found. Read the
+preview before you post it, and check anything you add around it, such as the file name or a
+screenshot. See a [fictional example](docs/examples/share-report.md).
 
 ## Contribution readiness
 

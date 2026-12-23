@@ -2,9 +2,11 @@
 
 Exit codes:
     0  scan completed, no FAIL findings (and no WARN findings with --strict);
-       readiness report written, no failed item (and no missing item with --strict)
+       readiness report written, no failed item (and no missing item with --strict);
+       share report shown or written, whatever the findings are
     1  scan completed, at least one FAIL finding (or WARN with --strict);
-       readiness report written, at least one failed item (or missing item with --strict)
+       readiness report written, at least one failed item (or missing item with --strict);
+       share report not written because it was not confirmed
     2  invalid command-line usage
     3  environment error: Git missing, path is not a repository, Git failure or timeout;
        for readiness: gh missing or not logged in, rate limit, inaccessible repository
@@ -23,7 +25,7 @@ from contribution_doctor.catalog import RULES
 from contribution_doctor.engine import DEFAULT_HISTORY, MAX_HISTORY, ScanOptions, scan
 from contribution_doctor.github import GhClient, GitHubError, valid_login
 from contribution_doctor.gitio import GitError, GitTimeout, GitUnavailable
-from contribution_doctor.models import Status
+from contribution_doctor.models import Report, Status
 from contribution_doctor.privacy import scrub_secrets
 from contribution_doctor.render import render_json, render_markdown, render_text
 from contribution_doctor.repo import RepoError
@@ -33,7 +35,7 @@ EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 EXIT_ENV = 3
 
-_SUBCOMMANDS = ("scan", "rules", "readiness")
+_SUBCOMMANDS = ("scan", "rules", "readiness", "share")
 
 
 def _history(value: str) -> int:
@@ -171,6 +173,53 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="SECONDS",
         help="timeout for the gh call (default: 30)",
     )
+
+    s = sub.add_parser(
+        "share",
+        help="show or export a report without names, emails, paths or commit IDs",
+        description="Run the same read-only scan and print a report that contains only rule "
+        "IDs, statuses, counts and general advice. Without --output this is a preview and "
+        "nothing is written. With --output the preview is shown first and the file is written "
+        "after you confirm.",
+    )
+    s.add_argument("path", nargs="?", default=".", help="repository path (default: .)")
+    s.add_argument("--user", type=_login, metavar="LOGIN", help="GitHub profile to diagnose")
+    s.add_argument(
+        "--format",
+        choices=("markdown", "json"),
+        default="markdown",
+        help="report format (default: markdown)",
+    )
+    s.add_argument("--offline", action="store_true", help="do not contact GitHub")
+    s.add_argument(
+        "--history",
+        type=_history,
+        default=DEFAULT_HISTORY,
+        metavar="N",
+        help=f"maximum number of commits to scan (default: {DEFAULT_HISTORY})",
+    )
+    s.add_argument(
+        "--email",
+        action="append",
+        default=[],
+        metavar="ADDRESS",
+        help="treat this author email as yours (repeatable); never included in the report",
+    )
+    s.add_argument(
+        "--timeout",
+        type=_timeout,
+        default=30.0,
+        metavar="SECONDS",
+        help="timeout for each git/gh call (default: 30)",
+    )
+    s.add_argument(
+        "--output",
+        metavar="FILE",
+        help="write the report to this new file after the preview; never overwrites",
+    )
+    s.add_argument(
+        "--yes", action="store_true", help="with --output: write without asking for confirmation"
+    )
     return parser
 
 
@@ -292,6 +341,77 @@ def _readiness(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _scan(args: argparse.Namespace, *, show_emails: bool = False) -> Report | None:
+    """Run the scan; print an error and return None when it cannot run."""
+    if not os.path.isdir(args.path):
+        _err(f"path does not exist or is not a directory: {args.path}")
+        return None
+
+    options = ScanOptions(
+        path=args.path,
+        user=args.user,
+        offline=args.offline,
+        history=args.history,
+        emails=args.email,
+        show_emails=show_emails,
+        timeout=args.timeout,
+    )
+    try:
+        return scan(options)
+    except GitUnavailable as exc:
+        _err(f"{exc} Install Git from https://git-scm.com/downloads.")
+        return None
+    except RepoError as exc:
+        _err(f"not a Git repository: {exc}")
+        return None
+    except GitTimeout as exc:
+        _err(f"{exc}. Try a larger --timeout or a smaller --history.")
+        return None
+    except GitError as exc:
+        _err(f"{exc}: {exc.stderr}")
+        return None
+
+
+def _share(args: argparse.Namespace) -> int:
+    from contribution_doctor.share import (
+        build_share_report,
+        render_share_json,
+        render_share_markdown,
+        write_new_file,
+    )
+
+    if args.yes and not args.output:
+        _err("--yes only makes sense with --output")
+        return EXIT_USAGE
+    if args.output and os.path.lexists(args.output):
+        _err("the output file already exists; choose a new name (nothing was overwritten)")
+        return EXIT_USAGE
+    report = _scan(args)
+    if report is None:
+        return EXIT_ENV
+    data = build_share_report(report)
+    text = render_share_json(data) if args.format == "json" else render_share_markdown(data)
+    _write_utf8(text)
+    if not args.output:
+        print("Preview only; use --output FILE to export it.", file=sys.stderr)
+        return EXIT_OK
+    if not args.yes:
+        if not sys.stdin.isatty():
+            _err("nothing was written: confirm in a terminal, or pass --yes")
+            return EXIT_FINDINGS
+        print("Write exactly this report to the file? [y/N] ", end="", file=sys.stderr, flush=True)
+        if sys.stdin.readline().strip().lower() not in ("y", "yes"):
+            print("Nothing was written.", file=sys.stderr)
+            return EXIT_FINDINGS
+    try:
+        write_new_file(Path(args.output), text)
+    except OSError as exc:
+        _err(f"could not write the report: {exc.strerror or exc}")
+        return EXIT_ENV
+    print("Report written.", file=sys.stderr)
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -309,33 +429,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _print_rules()
     if args.command == "readiness":
         return _readiness(args)
+    if args.command == "share":
+        return _share(args)
 
-    if not os.path.isdir(args.path):
-        _err(f"path does not exist or is not a directory: {args.path}")
-        return EXIT_ENV
-
-    options = ScanOptions(
-        path=args.path,
-        user=args.user,
-        offline=args.offline,
-        history=args.history,
-        emails=args.email,
-        show_emails=args.show_emails,
-        timeout=args.timeout,
-    )
-    try:
-        report = scan(options)
-    except GitUnavailable as exc:
-        _err(f"{exc} Install Git from https://git-scm.com/downloads.")
-        return EXIT_ENV
-    except RepoError as exc:
-        _err(f"not a Git repository: {exc}")
-        return EXIT_ENV
-    except GitTimeout as exc:
-        _err(f"{exc}. Try a larger --timeout or a smaller --history.")
-        return EXIT_ENV
-    except GitError as exc:
-        _err(f"{exc}: {exc.stderr}")
+    report = _scan(args, show_emails=args.show_emails)
+    if report is None:
         return EXIT_ENV
 
     if args.format == "json":
