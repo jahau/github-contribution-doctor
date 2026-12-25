@@ -36,6 +36,7 @@ CI runs the same commands on Linux, Windows, and macOS for Python 3.10–3.14.
 | `catalog.py` | Stable rule IDs, titles, explanations, and documentation links |
 | `engine.py` | Orchestration: collect, query GitHub, assign ownership, run checks |
 | `readiness.py` | The `readiness` command: local or GitHub evidence, item states, rendering |
+| `share.py` | The `share` command: allowlisted report; never copy scan text into it |
 | `render.py`, `cli.py` | Text/JSON/Markdown output and the command-line interface |
 
 ## Ground rules for changes
@@ -60,6 +61,7 @@ CI runs the same commands on Linux, Windows, and macOS for Python 3.10–3.14.
 
 ## Reporting a wrong diagnosis
 
-A false positive or a missed cause is a bug. Please open an issue with the
-`--format json` output. Emails are masked by default, so review the output before posting
-and remove anything else you consider private.
+A false positive or a missed cause is a bug. Please open an issue with the output of
+`contribution-doctor share`, which contains no names, emails or paths. If the maintainers need
+more, `scan --format json` has the details; emails are masked by default, but review the
+output before posting and remove anything else you consider private.
