@@ -3,13 +3,16 @@
 Exit codes:
     0  scan completed, no FAIL findings (and no WARN findings with --strict);
        readiness report written, no failed item (and no missing item with --strict);
-       share report shown or written, whatever the findings are
+       share report shown or written, whatever the findings are;
+       comparison shown, no problem is new or more severe
     1  scan completed, at least one FAIL finding (or WARN with --strict);
        readiness report written, at least one failed item (or missing item with --strict);
-       share report not written because it was not confirmed
+       share report not written because it was not confirmed;
+       comparison shown, at least one problem is new or more severe
     2  invalid command-line usage
     3  environment error: Git missing, path is not a repository, Git failure or timeout;
-       for readiness: gh missing or not logged in, rate limit, inaccessible repository
+       for readiness: gh missing or not logged in, rate limit, inaccessible repository;
+       for compare: a snapshot cannot be read or is not a supported scan report
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ EXIT_FINDINGS = 1
 EXIT_USAGE = 2
 EXIT_ENV = 3
 
-_SUBCOMMANDS = ("scan", "rules", "readiness", "share")
+_SUBCOMMANDS = ("scan", "rules", "readiness", "share", "compare")
 
 
 def _history(value: str) -> int:
@@ -219,6 +222,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     s.add_argument(
         "--yes", action="store_true", help="with --output: write without asking for confirmation"
+    )
+    c = sub.add_parser(
+        "compare",
+        help="compare two saved scan reports (never contacts GitHub or reads a repository)",
+        description="Compare two files saved with `scan --format json` and show which findings "
+        "are new, changed, resolved, unchanged or incomparable. Reads only the two files.",
+    )
+    c.add_argument("before", metavar="BEFORE", help="the older snapshot (JSON)")
+    c.add_argument("after", metavar="AFTER", help="the newer snapshot (JSON)")
+    c.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="output format (default: text)",
+    )
+    c.add_argument(
+        "--details",
+        action="store_true",
+        help="also print text from the snapshots, including names (text format only; do not "
+        "share it)",
     )
     return parser
 
@@ -412,6 +435,42 @@ def _share(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _compare(args: argparse.Namespace) -> int:
+    from contribution_doctor.compare import (
+        SnapshotError,
+        build_comparison,
+        got_worse,
+        load_snapshot,
+        render_comparison_json,
+        render_comparison_markdown,
+        render_comparison_text,
+    )
+
+    if args.details and args.format != "text":
+        _err("--details works only with --format text, because its output is not for sharing")
+        return EXIT_USAGE
+    snapshots = []
+    for label, path in (("first", args.before), ("second", args.after)):
+        try:
+            snapshots.append(load_snapshot(Path(path)))
+        except SnapshotError as exc:
+            _err(f"the {label} snapshot cannot be used: {exc}")
+            return EXIT_ENV
+        except (OSError, ValueError) as exc:  # ValueError: a null byte in the path
+            reason = getattr(exc, "strerror", None) or "invalid path"
+            _err(f"could not read the {label} snapshot: {reason}")
+            return EXIT_ENV
+    before, after = snapshots
+    data = build_comparison(before, after)
+    if args.format == "json":
+        _write_utf8(render_comparison_json(data))
+    elif args.format == "markdown":
+        _write_utf8(render_comparison_markdown(data))
+    else:
+        _write_utf8(render_comparison_text(data, (before, after) if args.details else None))
+    return EXIT_FINDINGS if got_worse(data) else EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -431,6 +490,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _readiness(args)
     if args.command == "share":
         return _share(args)
+    if args.command == "compare":
+        return _compare(args)
 
     report = _scan(args, show_emails=args.show_emails)
     if report is None:

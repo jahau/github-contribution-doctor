@@ -1,0 +1,519 @@
+{
+  "kind": "contribution-comparison-report",
+  "schema_version": 1,
+  "tool": {
+    "name": "github-contribution-doctor",
+    "version": "0.0.0-test"
+  },
+  "before": {
+    "tool_version": "0.0.0-test",
+    "mode": "offline",
+    "commits_scanned": 2,
+    "history_truncated": false,
+    "shallow": false,
+    "unrecognised_findings": 0
+  },
+  "after": {
+    "tool_version": "0.0.0-test",
+    "mode": "offline",
+    "commits_scanned": 4,
+    "history_truncated": false,
+    "shallow": false,
+    "unrecognised_findings": 0
+  },
+  "scope_differences": [
+    {
+      "id": "configured_email",
+      "title": "Different configured email",
+      "explanation": "Git's user.email was not the same. This alone does not change older commits.",
+      "affects": []
+    },
+    {
+      "id": "current_branch",
+      "title": "Different current branch",
+      "explanation": "Another branch was checked out. All branches are scanned, so this alone does not change the results.",
+      "affects": []
+    }
+  ],
+  "summary": {
+    "counts": {
+      "new": 2,
+      "changed": 1,
+      "resolved": 2,
+      "incomparable": 7,
+      "unchanged": 7
+    }
+  },
+  "findings": [
+    {
+      "id": "BRANCH-NON-DEFAULT",
+      "title": "Commits outside the default branch",
+      "category": "branches",
+      "change": "new",
+      "before": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "after": {
+        "status": "WARN",
+        "confidence": "medium",
+        "verified": false
+      },
+      "changed_fields": [
+        "status"
+      ],
+      "reasons": [],
+      "explanation": "The first scan did not find this problem. The second one does.",
+      "problem_in_second": true,
+      "remediation": [
+        "Run `git fetch`, then merge the branch into the default branch through a pull request."
+      ],
+      "docs": [
+        "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-my-profile"
+      ]
+    },
+    {
+      "id": "COMMIT-IDENTITIES",
+      "title": "Commit author identities",
+      "category": "identity",
+      "change": "new",
+      "before": {
+        "status": "PASS",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "WARN",
+        "confidence": "medium",
+        "verified": false
+      },
+      "changed_fields": [
+        "status"
+      ],
+      "reasons": [],
+      "explanation": "The first scan did not find this problem. The second one does.",
+      "problem_in_second": true,
+      "remediation": [
+        "Add every address you commit with under GitHub Settings -> Emails.",
+        "If identities were not recognised as yours, pass them with `--email` or select the profile with `--user`."
+      ],
+      "docs": [
+        "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-my-profile",
+        "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/adding-an-email-address-to-your-github-account"
+      ]
+    },
+    {
+      "id": "COMMIT-EMAIL-UNLINKABLE",
+      "title": "Author emails that cannot belong to any account",
+      "category": "identity",
+      "change": "changed",
+      "before": {
+        "status": "FAIL",
+        "confidence": "high",
+        "verified": true
+      },
+      "after": {
+        "status": "FAIL",
+        "confidence": "high",
+        "verified": true
+      },
+      "changed_fields": [
+        "details"
+      ],
+      "reasons": [],
+      "explanation": "The problem is still there, but its description or evidence changed (use --details to see it).",
+      "problem_in_second": true,
+      "remediation": [
+        "Set a real email address for future commits. Existing commits keep the old address unless the history is rewritten."
+      ],
+      "docs": [
+        "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address",
+        "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-my-profile"
+      ]
+    },
+    {
+      "id": "BRANCH-UNPUSHED",
+      "title": "Unpushed commits",
+      "category": "branches",
+      "change": "resolved",
+      "before": {
+        "status": "WARN",
+        "confidence": "high",
+        "verified": false
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "changed_fields": [
+        "status"
+      ],
+      "reasons": [],
+      "explanation": "The first scan found this problem. The second one does not find it any more.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "CONFIG-EMAIL",
+      "title": "Configured commit email",
+      "category": "identity",
+      "change": "resolved",
+      "before": {
+        "status": "FAIL",
+        "confidence": "high",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "changed_fields": [
+        "status"
+      ],
+      "reasons": [],
+      "explanation": "The first scan found this problem. The second one does not find it any more.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-FORK",
+      "title": "Fork status",
+      "category": "repository",
+      "change": "incomparable",
+      "before": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-VISIBILITY",
+      "title": "Repository visibility",
+      "category": "repository",
+      "change": "incomparable",
+      "before": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "COMMIT-ATTRIBUTION",
+      "title": "GitHub commit attribution",
+      "category": "identity",
+      "change": "incomparable",
+      "before": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "ACCOUNT-EMAILS",
+      "title": "Emails on your GitHub account",
+      "category": "account",
+      "change": "incomparable",
+      "before": {
+        "status": "SKIPPED",
+        "confidence": "high",
+        "verified": false
+      },
+      "after": {
+        "status": "SKIPPED",
+        "confidence": "high",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "GH-AUTH",
+      "title": "GitHub CLI access",
+      "category": "github",
+      "change": "incomparable",
+      "before": {
+        "status": "SKIPPED",
+        "confidence": "high",
+        "verified": false
+      },
+      "after": {
+        "status": "SKIPPED",
+        "confidence": "high",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "ACCOUNT-TARGET",
+      "title": "Inspected GitHub profile",
+      "category": "account",
+      "change": "incomparable",
+      "before": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "ACCOUNT-PRIVATE-CONTRIB",
+      "title": "Private contributions setting",
+      "category": "account",
+      "change": "incomparable",
+      "before": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "confidence": "low",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [
+        "no_result_before",
+        "no_result_after"
+      ],
+      "explanation": "The first scan did not get a result for this check. The second scan did not get a result for this check.",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-STATE",
+      "title": "Repository state",
+      "category": "repository",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-SHALLOW",
+      "title": "Shallow clone",
+      "category": "repository",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REMOTE-GITHUB",
+      "title": "GitHub remote",
+      "category": "repository",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "high",
+        "verified": true
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-DEFAULT-BRANCH",
+      "title": "Default branch",
+      "category": "branches",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "REPO-OWNERSHIP",
+      "title": "Repository ownership and relationship",
+      "category": "repository",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": false
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "COMMIT-AUTHORSHIP",
+      "title": "Authors, committers and co-authors",
+      "category": "identity",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": true
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    },
+    {
+      "id": "COMMIT-TIMING",
+      "title": "Commit dates and processing delay",
+      "category": "timing",
+      "change": "unchanged",
+      "before": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": true
+      },
+      "after": {
+        "status": "PASS",
+        "confidence": "medium",
+        "verified": true
+      },
+      "changed_fields": [],
+      "reasons": [],
+      "explanation": "",
+      "problem_in_second": false,
+      "remediation": [],
+      "docs": []
+    }
+  ],
+  "notes": [
+    "A resolved finding means that this tool no longer sees the problem. It does not guarantee that GitHub has updated, or will update, the contribution graph.",
+    "An incomparable finding is neither resolved nor new. Repeat both scans with the same options to compare it.",
+    "Snapshots do not record every option, and branches deleted between the scans are no longer read. Only the two files were compared; Git and GitHub were not contacted.",
+    "This report leaves out repository, branch, account and author names, email addresses, commit IDs, dates, URLs from the repository, file paths and tokens. The snapshots themselves contain some of these."
+  ]
+}

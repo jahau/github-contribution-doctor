@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `contribution-doctor compare BEFORE AFTER`: compares two files saved with
+  `scan --format json` and labels each finding `new`, `changed`, `resolved`, `unchanged` or
+  `incomparable`. Text, Markdown and JSON output (`kind: contribution-comparison-report`,
+  `schema_version: 1`).
+  - Reports differences in scan scope: repository, profile, default branch, access to GitHub,
+    history limit, tool version, and which author identities counted as yours. Findings that
+    such a difference affects are `incomparable`, with the reason.
+  - `UNKNOWN` and `SKIPPED` results are never shown as resolved, new or unchanged.
+  - The output leaves out names, email addresses, commit IDs, dates and paths, like `share`.
+    `--details` adds text from the snapshots to the text output, for local use only.
+  - Reads only the two files. It never runs Git or contacts GitHub. Files are limited to 5 MiB
+    and validated before use.
+  - Exits with `1` when a problem is new or more severe, and with `3` when a file cannot be used.
+
+### Changed
+
+- `compare` is now a command name. To scan a directory called `compare` with the v0.1 interface,
+  use `contribution-doctor scan compare`.
+
+### Unchanged
+
+- `scan`, `rules`, `readiness` and `share`, their output formats and their exit codes.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

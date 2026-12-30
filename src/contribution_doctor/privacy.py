@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from urllib.parse import urlsplit, urlunsplit
 
@@ -63,6 +64,14 @@ def mask_email(email: str, *, show: bool = False) -> str:
     # Hostname-like domains (DESKTOP-ABC123) are the interesting part of the diagnosis
     # but can identify a machine; keep only a short prefix.
     return f"{masked_local}@{domain[:3]}***"
+
+
+def tagged_email(email: str, *, show: bool = False) -> str:
+    """Mask an email and add a short, stable tag that keeps different addresses apart."""
+    masked = mask_email(email, show=show)
+    if masked == email:
+        return masked
+    return f"{masked} #{hashlib.sha256(email.encode('utf-8')).hexdigest()[:4]}"
 
 
 def redact_url(url: str) -> str:
