@@ -37,6 +37,7 @@ CI runs the same commands on Linux, Windows, and macOS for Python 3.10–3.14.
 | `engine.py` | Orchestration: collect, query GitHub, assign ownership, run checks |
 | `readiness.py` | The `readiness` command: local or GitHub evidence, item states, rendering |
 | `share.py` | The `share` command: allowlisted report; never copy scan text into it |
+| `compare.py` | The `compare` command: reads two saved scans; no Git, no network. Scan text only with `--details` |
 | `render.py`, `cli.py` | Text/JSON/Markdown output and the command-line interface |
 
 ## Ground rules for changes
@@ -55,7 +56,11 @@ CI runs the same commands on Linux, Windows, and macOS for Python 3.10–3.14.
 5. **Tests use real Git.** Build scenarios with `RepoBuilder` in `tests/conftest.py`, and
    mock GitHub with `FakeGh` and the JSON files in `tests/fixtures/`. Tests must not touch
    the network or your global Git config. Use fictional identities only.
-6. **Markdown snapshots.** `tests/snapshots/*.md` pin the exact `--format markdown` output.
+6. **Comparison.** `compare` depends on the wording of the evidence in `CONFIG-EMAIL` and
+   `COMMIT-IDENTITIES`, and on which rules use commit authors or GitHub. When you change a rule,
+   check the tables in `compare.py`. Regenerate its examples with `UPDATE_SNAPSHOTS=1 pytest
+   tests/test_compare.py`.
+7. **Markdown snapshots.** `tests/snapshots/*.md` pin the exact `--format markdown` output.
    After an intentional change, regenerate them with `UPDATE_SNAPSHOTS=1 pytest
    tests/test_markdown.py`, then review the diff.
 

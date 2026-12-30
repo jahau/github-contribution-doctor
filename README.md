@@ -52,6 +52,7 @@ contribution-doctor scan . --explain        # background + documentation for eve
 contribution-doctor rules                   # list all rule IDs
 contribution-doctor readiness .             # what the repo documents for new contributors
 contribution-doctor share .                 # preview a report without names, emails or paths
+contribution-doctor compare OLD.json NEW.json  # what changed between two saved scans
 ```
 
 | Option | Purpose |
@@ -257,6 +258,81 @@ confirmed; `2` = usage error or the output file exists; `3` = the scan or the wr
 The report still shows how many commits were scanned and which problems were found. Read the
 preview before you post it, and check anything you add around it, such as the file name or a
 screenshot. See a [fictional example](docs/examples/share-report.md).
+
+## Comparing two snapshots
+
+`contribution-doctor compare` answers "what changed since my last scan?". Save a scan before you
+fix something, save another one afterwards, and compare the two files:
+
+```bash
+contribution-doctor scan . --format json > ../before.json
+# ... change your settings, push or merge ...
+contribution-doctor scan . --format json > ../after.json
+contribution-doctor compare ../before.json ../after.json
+contribution-doctor compare ../before.json ../after.json --format markdown   # or json
+```
+
+Use the same options for both scans, and give the older file first. `compare` reads only these
+two files. It does not run Git, contact GitHub or write anything.
+
+```text
+[CHANGED]      COMMIT-EMAIL-UNLINKABLE  Author emails that cannot belong to any account
+               FAIL -> FAIL
+               The problem is still there, but its description or evidence changed (use
+               --details to see it).
+...
+[RESOLVED]     CONFIG-EMAIL  Configured commit email
+               FAIL -> PASS
+               The first scan found this problem. The second one does not find it any more.
+
+Summary
+  new 2  changed 1  resolved 2  incomparable 7  unchanged 7
+```
+
+Findings are matched by rule ID, and each one gets one of these labels:
+
+| Label | Meaning |
+| --- | --- |
+| `new` | The first scan passed this check. The second one reports `WARN` or `FAIL`. |
+| `changed` | The status, certainty or details of the finding are different. |
+| `resolved` | The first scan reported `WARN` or `FAIL`. The second one passed the check. |
+| `unchanged` | Both scans gave the same result. |
+| `incomparable` | The snapshots cannot show whether anything changed. The report says why. |
+
+**A resolved finding does not guarantee that your contribution graph changes.** It means that
+this tool no longer sees the problem. GitHub decides what it counts, and it can take up to 24
+hours.
+
+A finding is `incomparable`, never `resolved` or `new`, when:
+
+- one of the scans has no result for it (`UNKNOWN`, `SKIPPED` or a missing rule);
+- the scans looked at different things: another repository, profile or default branch, or only
+  one of them could ask GitHub;
+- different commits counted as yours. If you change `user.email`, for example, commits made with
+  the old address may no longer be recognised as yours. They are still broken;
+- a problem is missing from one side, but that scan did not read the whole history (`--history`
+  limit or shallow clone).
+
+If the second scan reports a problem for an incomparable finding, the report says so.
+
+**Sharing.** All formats use the same allowlist as `share`: rule IDs, statuses, scan mode, commit
+counts and general advice, but no names, email addresses, commit IDs, dates or paths. See a
+[fictional example](docs/examples/comparison-report.md). The snapshots themselves do contain
+names, so do not post those. `--details` adds the descriptions and evidence from both snapshots to
+the text output; it is for your own use only.
+
+**Exit codes:** `0` = compared, and no problem is new or more severe; `1` = at least one problem is
+new or more severe; `2` = usage error; `3` = a file cannot be read or is not a supported scan
+report. Incomparable findings do not change the exit code. Files over 5 MiB are refused.
+
+Supported files are `scan --format json` reports with `schema_version: 1` (v0.2.0 and later).
+Limitations:
+
+- A snapshot does not record `--email` or `user.name`. A difference is noticed only when it changes
+  which of the listed author identities count as yours. A scan lists at most 10 identities.
+- A repository that was renamed or transferred between the scans is treated as a different one.
+- Commits on a branch that you deleted are no longer scanned, so their problems can show as
+  `resolved`.
 
 ## Contribution readiness
 

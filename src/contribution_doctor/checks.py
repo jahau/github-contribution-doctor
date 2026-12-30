@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -11,7 +10,7 @@ from contribution_doctor.emails import EmailKind, classify
 from contribution_doctor.github import GitHubContext
 from contribution_doctor.identity import LIKELY, OTHER, YOURS, Identity
 from contribution_doctor.models import Confidence, Finding, Status
-from contribution_doctor.privacy import mask_email
+from contribution_doctor.privacy import tagged_email
 from contribution_doctor.repo import BranchAnalysis, Commit, RepoFacts
 
 H, M, L = Confidence.HIGH, Confidence.MEDIUM, Confidence.LOW
@@ -42,12 +41,7 @@ class ScanContext:
     extra_emails: frozenset[str] = field(default_factory=frozenset)
 
     def email(self, address: str) -> str:
-        masked = mask_email(address, show=self.show_emails)
-        if masked == address:
-            return masked
-        # A short, stable tag keeps different addresses distinguishable after masking.
-        tag = hashlib.sha256(address.encode("utf-8")).hexdigest()[:4]
-        return f"{masked} #{tag}"
+        return tagged_email(address, show=self.show_emails)
 
     @property
     def target(self) -> str | None:

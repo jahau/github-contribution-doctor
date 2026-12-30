@@ -1,0 +1,62 @@
+GitHub Contribution Doctor 0.0.0-test  (comparison, read-only)
+First:  offline scan, 2 commits scanned, tool version 0.0.0-test
+Second: offline scan, 4 commits scanned, tool version 0.0.0-test
+
+The scans differ in scope:
+  - Different configured email: Git's user.email was not the same. This alone does not
+    change older commits.
+  - Different current branch: Another branch was checked out. All branches are scanned, so
+    this alone does not change the results.
+
+[NEW]          BRANCH-NON-DEFAULT  Commits outside the default branch
+               PASS -> WARN
+               The first scan did not find this problem. The second one does.
+               What to do:
+                 - Run `git fetch`, then merge the branch into the default branch through a
+                   pull request.
+               Docs: https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-my-profile
+
+[NEW]          COMMIT-IDENTITIES  Commit author identities
+               PASS -> WARN
+               The first scan did not find this problem. The second one does.
+               What to do:
+                 - Add every address you commit with under GitHub Settings -> Emails.
+                 - If identities were not recognised as yours, pass them with `--email` or
+                   select the profile with `--user`.
+               Docs: https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-my-profile
+
+[CHANGED]      COMMIT-EMAIL-UNLINKABLE  Author emails that cannot belong to any account
+               FAIL -> FAIL
+               The problem is still there, but its description or evidence changed (use
+               --details to see it).
+               What to do:
+                 - Set a real email address for future commits. Existing commits keep the
+                   old address unless the history is rewritten.
+               Docs: https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address
+
+[RESOLVED]     BRANCH-UNPUSHED  Unpushed commits
+               WARN -> PASS
+               The first scan found this problem. The second one does not find it any more.
+
+[RESOLVED]     CONFIG-EMAIL  Configured commit email
+               FAIL -> PASS
+               The first scan found this problem. The second one does not find it any more.
+
+Summary
+  new 2  changed 1  resolved 2  incomparable 7  unchanged 7
+  Not comparable, no problem reported: REPO-FORK (UNKNOWN -> UNKNOWN), REPO-VISIBILITY
+    (UNKNOWN -> UNKNOWN), COMMIT-ATTRIBUTION (UNKNOWN -> UNKNOWN), ACCOUNT-EMAILS (SKIPPED
+    -> SKIPPED), GH-AUTH (SKIPPED -> SKIPPED), ACCOUNT-TARGET (UNKNOWN -> UNKNOWN),
+    ACCOUNT-PRIVATE-CONTRIB (UNKNOWN -> UNKNOWN)
+  Unchanged, no problem: REPO-STATE, REPO-SHALLOW, REMOTE-GITHUB, REPO-DEFAULT-BRANCH,
+    REPO-OWNERSHIP, COMMIT-AUTHORSHIP, COMMIT-TIMING
+
+  A resolved finding means that this tool no longer sees the problem. It does not guarantee
+  that GitHub has updated, or will update, the contribution graph.
+  An incomparable finding is neither resolved nor new. Repeat both scans with the same
+  options to compare it.
+  Snapshots do not record every option, and branches deleted between the scans are no longer
+  read. Only the two files were compared; Git and GitHub were not contacted.
+  This report leaves out repository, branch, account and author names, email addresses,
+  commit IDs, dates, URLs from the repository, file paths and tokens. The snapshots
+  themselves contain some of these.
